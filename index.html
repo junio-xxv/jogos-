@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Cobrinha (Snake)</title>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #fff;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            font-size: 2rem;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+
+        #placar {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        canvas {
+            background-color: #111;
+            border: 4px solid #4CAF50;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .mensagem {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Snake Game</h1>
+    <div id="placar">Pontuação: <span id="pontos">0</span></div>
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    <div class="mensagem">Use as setas do teclado para jogar.</div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const placarTxt = document.getElementById("pontos");
+
+        // Configurações do Grid
+        const tamanhoGrid = 20;
+        const quantidadeGrid = canvas.width / tamanhoGrid; // 20x20 posições
+
+        // Estado do Jogo
+        let cobra = [{ x: 10, y: 10 }]; // Começa no meio
+        let maca = { x: 5, y: 5 };
+        let velocidadeX = 0;
+        let velocidadeY = 0;
+        let pontuacao = 0;
+        let tamanhoCauda = 1;
+        let loopJogo;
+
+        // Inicia o loop do jogo (atualiza a cada 100ms)
+        function iniciarJogo() {
+            loopJogo = setInterval(atualizar, 100);
+        }
+
+        // Função principal de atualização (Game Loop)
+        function atualizar() {
+            moverCobra();
+            if (verificarColisao()) return;
+            desenharCenario();
+            verificarMaca();
+        }
+
+        // Movimentação
+        function moverCobra() {
+            // Cria a nova cabeça baseada na velocidade atual
+            const cabeca = { 
+                x: cobra[0].x + velocidadeX, 
+                y: cobra[0].y + velocidadeY 
+            };
+            
+            // Adiciona a nova cabeça no início do array
+            cobra.unshift(cabeca);
+
+            // Remove o último pedaço se a cobra não cresceu
+            while (cobra.length > tamanhoCauda) {
+                cobra.pop();
+            }
+        }
+
+        // Verifica colisões com paredes ou com o próprio corpo
+        function verificarColisao() {
+            const cabeca = cobra[0];
+
+            // Colisão com as paredes
+            if (cabeca.x < 0 || cabeca.x >= quantidadeGrid || cabeca.y < 0 || cabeca.y >= quantidadeGrid) {
+                reiniciarJogo();
+                return true;
+            }
+
+            // Colisão com o próprio corpo (ignora o índice 0 que é a própria cabeça)
+            for (let i = 1; i < cobra.length; i++) {
+                if (cabeca.x === cobra[i].x && cabeca.y === cobra[i].y) {
+                    reiniciarJogo();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function verificarMaca() {
+            if (cobra[0].x === maca.x && cobra[0].y === maca.y) {
+                tamanhoCauda++;
+                pontuacao += 10;
+                placarTxt.innerText = pontuacao;
+                gerarMaca();
+            }
+        }
+
+        function gerarMaca() {
+            maca.x = Math.floor(Math.random() * quantidadeGrid);
+            maca.y = Math.floor(Math.random() * quantidadeGrid);
+
+            for (let i = 0; i < cobra.length; i++) {
+                if (maca.x === cobra[i].x && maca.y === cobra[i].y) {
+                    gerarMaca();
+                    break;
+                }
+            }
+        }
+
+        function desenharCenario() {
+            // Limpa o Canvas
+            ctx.fillStyle = "#111";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#4CAF50";
+            for (let i = 0; i < cobra.length; i++) {
+                // Efeito visual na cabeça para diferenciar
+                if (i === 0) ctx.fillStyle = "#45a049"; 
+                else ctx.fillStyle = "#8bc34a";
+
+                ctx.fillRect(cobra[i].x * tamanhoGrid, cobra[i].y * tamanhoGrid, tamanhoGrid - 2, tamanhoGrid - 2);
+            }
+
+            ctx.fillStyle = "#f44336";
+            ctx.fillRect(maca.x * tamanhoGrid, maca.y * tamanhoGrid, tamanhoGrid - 2, tamanhoGrid - 2);
+        }
+
+        function reiniciarJogo() {
+            alert(`Fim de jogo! Sua pontuação: ${pontuacao}`);
+            cobra = [{ x: 10, y: 10 }];
+            tamanhoCauda = 1;
+            velocidadeX = 0;
+            velocidadeY = 0;
+            pontuacao = 0;
+            placarTxt.innerText = pontuacao;
+            gerarMaca();
+        }
+
+        window.addEventListener("keydown", (e) => {
+            switch (e.key) {
+                case "ArrowUp":
+                    if (velocidadeY === 1) break; // Impede que a cobra volte para trás
+                    velocidadeX = 0;
+                    velocidadeY = -1;
+                    break;
+                case "ArrowDown":
+                    if (velocidadeY === -1) break;
+                    velocidadeX = 0;
+                    velocidadeY = 1;
+                    break;
+                case "ArrowLeft":
+                    if (velocidadeX === 1) break;
+                    velocidadeX = -1;
+                    velocidadeY = 0;
+                    break;
+                case "ArrowRight":
+                    if (velocidadeX === -1) break;
+                    velocidadeX = 1;
+                    velocidadeY = 0;
+                    break;
+            }
+        });
+
+        gerarMaca();
+        iniciarJogo();
+    </script>
+</body>
+</html>
